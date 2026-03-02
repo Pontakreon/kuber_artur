@@ -40,25 +40,35 @@ dnf install -y keepalived
 `/etc/keepalived/keepalived.conf`:
 
 ```
-vrrp_script chk_haproxy {
+vrrp_script chek_haproxy {
   script "killall -0 haproxy" # check the haproxy process
   interval 2                  # every 2 seconds
   weight 2                    # add 2 points if OK
 }
 
 vrrp_instance VI_1 {
-  interface ens33            # interface to monitor
+  interface ens18            # interface to monitor
   state MASTER                # MASTER on master, BACKUP on slaves
 
   virtual_router_id 51
   priority 101                # 101 on master, 100 on slaves
+
+  advert_int 1
+
+  unicast_src_ip 192.168.218.170 # real ip
+
+  unicast_peer {  
+      192.168.218.171
+      192.168.218.172           # Private IP address of
+      the backup haproxy  
+  }
 
   virtual_ipaddress {
     192.168.218.189/24          # virtual ip address
   }
 
   track_script {
-    chk_haproxy
+    chek_haproxy
   }
 }
 ```
@@ -73,11 +83,21 @@ vrrp_script chk_haproxy {
 }
 
 vrrp_instance VI_1 {
-  interface ens33            # interface to monitor
+  interface ens18            # interface to monitor
   state BACKUP                # MASTER on master, BACKUP on slaves
 
   virtual_router_id 51
   priority 100                # 101 on master, 100 on slaves
+
+  advert_int 1
+
+  unicast_src_ip 192.168.218.170 # real ip
+
+  unicast_peer {  
+      192.168.218.171
+      192.168.218.172           # Private IP address of
+      the backup haproxy  
+  }
 
   virtual_ipaddress {
     192.168.218.189/24          # virtual ip address
@@ -149,7 +169,7 @@ listen stats
     mode http
     stats enable  # Enable stats page
     stats hide-version  # Hide HAProxy version
-    stats realm Haproxy\ Statistics  # Title text for popup window
+    stats realm Haproxy\   Statistics  # Title text for popup window
     stats uri /haproxy_stats  # Stats URI
 ```
 
